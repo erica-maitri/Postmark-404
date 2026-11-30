@@ -1,35 +1,53 @@
-# Postmark 404 — The Pocket Post Office
+# Postmark 404
 
-A Next.js (App Router) 404 experience built as **The Pocket Post Office** with a **Dead Letter Sorter** mechanic—returning a real HTTP `404 Not Found` status for every unknown route while letting the visitor sort misdirected URLs back to real pages.
+> **haX.baby 404 Hackathon · Cute World: The Pocket Post Office**
 
-## Live Demo & Links
+## Concept
 
-- **Live Site:** https://404-iota-weld.vercel.app/
-- **Broken Route (Unreadable Address Fallback, `404`):** https://404-iota-weld.vercel.app/deep/nested/missing-route
-- **Broken Route (Typo Fuzzy Suggestion, `404`):** https://404-iota-weld.vercel.app/projcts
-- **Broken Route (Simple Missing Path, `404`):** https://404-iota-weld.vercel.app/nonexistent-route
-- **Public Repository:** https://github.com/erica-maitri/Postmark-404
+*Postmark 404* turns every broken URL into **The Pocket Post Office**, where the visitor steps behind an apricot counter (`#f8c9ba`) as the sorting clerk on duty. A flat parcel-paper letter (`#fff1cb`) drops onto the desk addressed in pencil to the exact missing path requested, paired with a handwritten clerk note that fuzzy-matches typos against real site routes or admits the handwriting is unreadable. Instead of leaving the visitor stranded, the clerk can click, drag, or keyboard-sort the letter into three labelled pigeonholes (**Home**, **About**, **Projects**) to press a wax seal (`#b87579`) before forwarding, or use the always-visible **Take me home** button.
 
-## The Story
+## Live & Broken URLs
 
-You step behind the apricot counter (`#f8c9ba`) as the new sorting clerk at **The Pocket Post Office**. Whenever someone visits a missing URL, a flat parcel-paper letter (`#fff1cb`) lands on your desk, addressed in pencil (`Caveat` handwriting) to the exact path they requested.
+- **Live URL:** https://404-iota-weld.vercel.app/
+- **Broken URL on the same host (deep nested route, `404`):** https://404-iota-weld.vercel.app/deep/nested/missing-route
+- **Broken URL on the same host (typo suggestion, `404`):** https://404-iota-weld.vercel.app/projcts
+- **Broken URL on the same host (single segment, `404`):** https://404-iota-weld.vercel.app/nonexistent-route
+- **Repository:** https://github.com/erica-maitri/Postmark-404
 
-- **Smart Clerk Note:** `suggestRoute` splits the missing URL into words and fuzzy-matches them against `["about", "projects", "contact", "home"]`. If a word resembles a real page (like `/projcts`), a handwritten sticky note asks *"Did you mean `/projects`?"* with a one-click link. Otherwise, it says *"Couldn't read the handwriting. Try a pigeonhole below."*
-- **Dead Letter Sorter:** Click or drag the cream envelope into one of three labelled pigeonholes (**Home**, **About**, **Projects**) — or operate everything with `Tab` + `Enter`/`Space` — to stamp it with a `#b87579` wax seal, slide the envelope into the slot, announce via `aria-live`, and navigate after 900ms.
-- **Postmaster's Secret:** Click the dotted `404` postmark circle 5 times to unlock first-class status and CSS stamp confetti.
-- **Always Accessible Escape:** A dominant **Take me home** button stays visible at all times, `aria-live="polite"` announces `"Letter sorted into <Destination>"`, and `prefers-reduced-motion: reduce` disables all animations.
+## Features
 
-## Project Structure
+- **Real HTTP `404` Status:** Every unmatched route—including nested paths like `/deep/nested/missing-route`—returns a real `404 Not Found` status while real pages (`/`, `/about`, `/projects`, `/contact`) and static assets (`/stamp.svg`, `/_next/static/*`) return `200 OK`.
+- **Dead Letter Sorter Counter:** Drag the pencil-addressed parcel letter into the **Home**, **About**, or **Projects** pigeonhole (or click a box directly) to stamp it with an animated `#b87579` wax seal and forward to that page.
+- **Smart Path Suggestion (`lib/suggestRoute.ts`):** Pure word-splitting and fuzzy-matching helper with unit tests (`lib/suggestRoute.test.ts`). Displays a handwritten clerk note such as *"Did you mean `/projects`?"* with a one-click link, or falls back to *"Couldn't read the handwriting — sort it into a pigeonhole above."*
+- **Always-Visible Escape Hatch:** A high-contrast **Take me home** button remains visible at all times below the counter.
+- **Front Counter & Stub Sections:** Minimal home page (`/`) with links to `/about`, `/projects`, `/contact`, and quick test links to try both `/projcts` and `/deep/nested/missing-route`.
 
-- `app/page.tsx` — Front Counter home page (`/`) with links to `/about`, `/projects`, `/contact`, and quick dead-letter test routes
-- `app/about/page.tsx`, `app/projects/page.tsx`, `app/contact/page.tsx` — Real stub pages returning HTTP `200`
-- `app/not-found.tsx` — Server Component 404 entry reading `x-requested-path` from request headers and rendering `DeadLetterSorter`
-- `app/components/DeadLetterSorter.tsx` — Interactive **The Pocket Post Office** Dead Letter Sorter
-- `lib/suggestRoute.ts` & `lib/suggestRoute.test.ts` — Pure fuzzy path-suggestion helper (`suggestRoute`) and Node test suite
-- `proxy.ts` — Forwards `x-requested-path` from `request.nextUrl.pathname` so SSR 404 HTML displays the exact requested path
-- `public/stamp.svg` — Static postal icon served at `/stamp.svg` with HTTP `200`
+## How the Real HTTP 404 Is Returned
 
-## Run Locally
+1. **`proxy.ts`** runs before route resolution (excluding `/_next/static` and `/_next/image`) and forwards the incoming pathname in an internal request header (`x-requested-path`).
+2. **`app/not-found.tsx`** is an `async` Next.js App Router Server Component that reads `x-requested-path` via `headers()` from `next/headers` and passes it to `DeadLetterSorter` (`app/components/DeadLetterSorter.tsx`), which also checks `usePathname()` on client-side navigations.
+3. Because Next.js App Router evaluates `app/not-found.tsx` before streaming starts, unmatched requests return a genuine **`HTTP/1.1 404 Not Found`** response (never `200` and never a `30x` redirect) with the requested path already rendered in the server HTML, while root-relative assets (`/stamp.svg`, `/_next/static/...`) still resolve with `200`.
+
+### Verify with `curl -I`
+
+Against the live site (or swap `$BASE` for `http://localhost:3000` locally):
+
+```bash
+curl -I https://404-iota-weld.vercel.app/nonexistent-route
+curl -I https://404-iota-weld.vercel.app/deep/nested/missing-route
+```
+
+Both return `HTTP/1.1 404 Not Found`. Confirm valid routes and static assets still return `200`:
+
+```bash
+curl -I https://404-iota-weld.vercel.app/
+curl -I https://404-iota-weld.vercel.app/about
+curl -I https://404-iota-weld.vercel.app/stamp.svg
+```
+
+*(On Windows PowerShell, use `curl.exe -I` instead of `curl -I`.)*
+
+## How to Run Locally
 
 1. Install dependencies:
 
@@ -37,7 +55,7 @@ You step behind the apricot counter (`#f8c9ba`) as the new sorting clerk at **Th
    npm install
    ```
 
-2. Build and start the production server (recommended for verifying HTTP status codes):
+2. Build and run the production server (recommended for testing `404` status codes):
 
    ```bash
    npm run build
@@ -50,45 +68,36 @@ You step behind the apricot counter (`#f8c9ba`) as the new sorting clerk at **Th
    npm run dev
    ```
 
-   The app runs at `http://localhost:3000`.
+   Open `http://localhost:3000` (and visit `http://localhost:3000/deep/nested/missing-route` to test the 404 desk).
 
-3. Run the unit tests for route suggestion:
+3. Run the unit tests for `suggestRoute`:
 
    ```bash
    npm test
    ```
 
-## Verify HTTP Status Codes & Assets with `curl`
+## Accessibility Notes
 
-Verify live production (or replace `https://404-iota-weld.vercel.app` with `http://localhost:3000` locally):
+- **Full Keyboard Operation:** Every pigeonhole is a native `<button>` operated with `Tab` + `Enter` or `Space` (plus optional `1`, `2`, `3` keyboard shortcuts), using `aria-disabled` during the sort transition so keyboard focus is not dropped. All links and buttons have `3px` `:focus-visible` outlines.
+- **Screen Reader Announcements:** A status region (`role="status"`, `aria-live="polite"`, `aria-atomic="true"`) announces `"Letter sorted into Home"`, `"Letter sorted into About"`, or `"Letter sorted into Projects"` when a letter is sorted.
+- **Reduced Motion:** `@media (prefers-reduced-motion: reduce)` disables all CSS animations and transitions (`animation: none`, `transition: none`) and shortens the JS redirect delay so no motion plays.
+- **WCAG AA Contrast:** Uses `#592a35` strawberry ink on `#fff1cb` parcel paper and `#f8c9ba` apricot counter, and pairs the `#b87579` wax seal rim with a `#592a35` stamped core and `#fff1cb` lettering.
+- **360px Mobile Layout:** Tested at `360x740` with zero horizontal overflow (`scrollWidth === 360`), wrapping address text (`overflow-wrap: anywhere`), stacked single-column pigeonholes, and zero auto-playing audio, popups, or console errors.
 
-```powershell
-$BASE = "https://404-iota-weld.vercel.app"
+## Credits
 
-# 1. Verify real 404 status (not 200 and not a 30x redirect)
-curl.exe -I "$BASE/nonexistent-route"
-curl.exe -I "$BASE/deep/nested/missing-route"
+- **Fonts** (via Google Fonts / `next/font/google`):
+  - [`Fraunces`](https://fonts.google.com/specimen/Fraunces) — SIL Open Font License, Version 1.1 (`OFL-1.1`)
+  - [`Caveat`](https://fonts.google.com/specimen/Caveat) — SIL Open Font License, Version 1.1 (`OFL-1.1`)
+- **Libraries:**
+  - `next` (`16.4.6`) — MIT License
+  - `react` (`19.3.1`) & `react-dom` (`19.3.1`) — MIT License
+  - `typescript` (`7.0.2`) — Apache-2.0 License
+  - Built-in Node.js test runner (`node:test`, `node:assert/strict`)
+- **Assets:**
+  - `public/stamp.svg`, CSS scalloped stamp masks, postmark ring, and wax seal graphics — custom original SVG and CSS created for this project (no external images, icons, or audio files).
 
-# 2. Verify valid routes and static icon return 200
-curl.exe -I "$BASE/"
-curl.exe -I "$BASE/about"
-curl.exe -I "$BASE/stamp.svg"
+## AI disclosure
 
-# 3. Verify every CSS, JS, and icon asset referenced on /deep/nested/missing-route returns 200
-$html = curl.exe -s "$BASE/deep/nested/missing-route"
-$assets = [regex]::Matches($html, '(/stamp\.svg|/_next/static/[^"''\s>\\]+)') | ForEach-Object { $_.Value } | Select-Object -Unique
-foreach ($asset in $assets) {
-  $code = curl.exe -s -o NUL -w "%{http_code}" "$BASE$asset"
-  Write-Output "$code $asset"
-}
-```
-
-## Asset Credits
-
-- **Typography:** [`Fraunces`](https://fonts.google.com/specimen/Fraunces) (display serif) and [`Caveat`](https://fonts.google.com/specimen/Caveat) (handwriting) served via Google Fonts (`next/font/google`).
-- **Graphics & Postal Details:** `public/stamp.svg`, scalloped stamp edge masks, postmark cancellation ring, and wax seal graphics are original custom SVG/CSS created for this project.
-- **Stack:** Next.js 16 (App Router) and React.
-
-## AI Disclosure
-
-This project was built collaboratively with Google DeepMind's Antigravity AI assistant for Next.js App Router scaffolding (`proxy.ts` and `app/not-found.tsx`), pure fuzzy route-matching logic and tests, CSS/accessibility engineering, and documentation, with creative direction, testing, and live Vercel deployment overseen by the author.
+<!-- Fill in your own honest disclosure before final hackathon submission. -->
+[TODO: Add your honest AI disclosure here — describe which tools were used, what they assisted with, and what you tested/verified yourself.]
