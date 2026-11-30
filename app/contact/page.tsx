@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <section className="card">
-      <span className="eyebrow">Section · /contact</span>
+      <span className="eyebrow">Delivered · /contact</span>
       <h1>Contact</h1>
       <p>
         Simple stub contact section linked from the home page and 404 fallback

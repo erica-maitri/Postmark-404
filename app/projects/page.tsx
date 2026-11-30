@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 export default function ProjectsPage() {
   return (
     <section className="card">
-      <span className="eyebrow">Section · /projects</span>
+      <span className="eyebrow">Delivered · /projects</span>
       <h1>Projects</h1>
       <p>
         Placeholder projects directory. Any sub-route not explicitly defined

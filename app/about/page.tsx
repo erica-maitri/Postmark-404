@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <section className="card">
-      <span className="eyebrow">Section · /about</span>
+      <span className="eyebrow">Delivered · /about</span>
       <h1>About</h1>
       <p>
         A stub section demonstrating that valid App Router pages resolve

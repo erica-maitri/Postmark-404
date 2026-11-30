@@ -9,12 +9,12 @@ const sections = [
 export default function HomePage() {
   return (
     <section className="card">
-      <span className="eyebrow">Postmark 404</span>
-      <h1>Custom 404 routing in Next.js App Router</h1>
+      <span className="eyebrow">The Pocket Post Office · Front Counter</span>
+      <h1>Every lost route lands on the sorting counter.</h1>
       <p>
-        This minimal app serves real routes with HTTP 200 and handles any
-        unmatched path—including deeply nested URLs—with a custom{" "}
-        <code>app/not-found.tsx</code> page returning a true HTTP 404 status.
+        Real sections resolve with HTTP 200. Visit any unknown path and the
+        Dead Letter Sorter catches it with a real HTTP 404, reads the missing
+        address in pencil, and lets the clerk on duty route it back to safety.
       </p>
 
       <ul className="link-list">
@@ -26,6 +26,22 @@ export default function HomePage() {
           </li>
         ))}
       </ul>
+
+      <div className="dispatch-tray">
+        <p className="dispatch-tray-title">
+          Test the Dead Letter Sorter (returns real HTTP 404)
+        </p>
+        <div className="dispatch-tray-links">
+          <Link href="/projcts" className="dispatch-pill">
+            <span>Typo suggestion:</span>
+            <code>/projcts</code>
+          </Link>
+          <Link href="/deep/nested/missing-route" className="dispatch-pill">
+            <span>Deep lost route:</span>
+            <code>/deep/nested/missing-route</code>
+          </Link>
+        </div>
+      </div>
     </section>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { suggestRoute } from "@/lib/suggestRoute";
 
 interface Pigeonhole {
@@ -24,9 +24,9 @@ interface DeadLetterSorterProps {
 
 /**
  * Interactive "Dead Letter Sorter" desk for The Pocket Post Office 404 page.
- * Supports full keyboard operation (Tab + Enter/Space on pigeonhole buttons),
- * pointer drag-and-drop onto pigeonholes, live-region sorting announcements,
- * and a prefers-reduced-motion fallback with no animation.
+ * Supports full keyboard operation (Tab + Enter/Space on pigeonhole buttons,
+ * plus 1/2/3 shortcuts), pointer drag-and-drop onto pigeonholes, live-region
+ * sorting announcements, and a prefers-reduced-motion fallback with no animation.
  */
 export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
   const router = useRouter();
@@ -44,6 +44,28 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
   const pigeonholeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const sortIntoPigeonhole = useCallback(
+    (hole: Pigeonhole) => {
+      if (stampedTarget) return;
+      setIsDragging(false);
+      setHoveredId(null);
+      setDragOffset({ x: 0, y: 0 });
+      setStampedTarget(hole);
+
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      navTimerRef.current = setTimeout(
+        () => {
+          router.push(hole.href);
+        },
+        prefersReducedMotion ? 250 : 650
+      );
+    },
+    [router, stampedTarget]
+  );
+
   useEffect(() => {
     return () => {
       if (navTimerRef.current) {
@@ -51,6 +73,35 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
       }
     };
   }, []);
+
+  useEffect(() => {
+    function handleKeyShortcut(event: KeyboardEvent) {
+      if (
+        stampedTarget ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      ) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      ) {
+        return;
+      }
+      const index = Number(event.key) - 1;
+      if (index >= 0 && index < PIGEONHOLES.length) {
+        sortIntoPigeonhole(PIGEONHOLES[index]);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyShortcut);
+    return () => window.removeEventListener("keydown", handleKeyShortcut);
+  }, [sortIntoPigeonhole, stampedTarget]);
 
   function findHitPigeonhole(clientX: number, clientY: number): Pigeonhole | null {
     for (const hole of PIGEONHOLES) {
@@ -67,25 +118,6 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
       }
     }
     return null;
-  }
-
-  function sortIntoPigeonhole(hole: Pigeonhole) {
-    if (stampedTarget) return;
-    setIsDragging(false);
-    setHoveredId(null);
-    setDragOffset({ x: 0, y: 0 });
-    setStampedTarget(hole);
-
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    navTimerRef.current = setTimeout(
-      () => {
-        router.push(hole.href);
-      },
-      prefersReducedMotion ? 250 : 650
-    );
   }
 
   function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
@@ -142,13 +174,14 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
     >
       <header className="office-header">
         <div>
+          <span className="office-kicker">Dead Letter Office · Sorting Desk</span>
           <h1 id="pocket-post-office-heading" className="office-title">
             The Pocket Post Office
           </h1>
           <p className="office-subtitle">
-            Clerk on duty: a dead letter just landed on the counter. Drag it
-            into a pigeonhole—or use Tab and Enter/Space on a box—to stamp and
-            deliver it.
+            Clerk on duty: a misdirected parcel just landed on the counter. Drag
+            it into a pigeonhole—or press Tab + Enter/Space—to stamp and route
+            it.
           </p>
         </div>
 
@@ -161,9 +194,15 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
       </header>
 
       <div className="pigeonhole-rack" aria-label="Sorting pigeonholes">
-        <p className="rack-label" id="pigeonhole-rack-label">
-          Pigeonholes · Tab + Enter/Space or drop letter
-        </p>
+        <div className="rack-header">
+          <p className="rack-label" id="pigeonhole-rack-label">
+            Dead Letter Sorting Rack
+          </p>
+          <p className="rack-shortcut-hint">
+            Click, drag letter, or Tab + Enter
+          </p>
+        </div>
+
         <div
           className="pigeonholes-grid"
           role="group"
@@ -200,16 +239,19 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
       </div>
 
       <div className="apricot-counter">
-        <p
-          className="counter-hint"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {stampedTarget
-            ? `Letter sorted into ${stampedTarget.label}`
-            : "Drag the parcel letter up into a pigeonhole, or select a pigeonhole with Tab and Enter."}
-        </p>
+        <div className="counter-status-bar">
+          <p
+            className="counter-hint"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {stampedTarget
+              ? `Letter sorted into ${stampedTarget.label}`
+              : "Drag the letter into a pigeonhole or select a box with Tab + Enter."}
+          </p>
+          <span className="counter-badge">HTTP 404</span>
+        </div>
 
         <div
           className={[
@@ -229,11 +271,19 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerCancel}
         >
+          <div className="letter-ledger-strip">
+            <span>Parcel Post · Return to Sender</span>
+            <span>Clerk Desk 01</span>
+          </div>
+
           <div className="letter-top-row">
-            <div className="postmark-ring" aria-hidden="true">
-              <span>Pocket</span>
-              <span>Post</span>
-              <span>404</span>
+            <div className="postmark-group" aria-hidden="true">
+              <div className="postmark-ring">
+                <span>Pocket</span>
+                <span>Post</span>
+                <span>404</span>
+              </div>
+              <div className="postmark-bars" />
             </div>
 
             <div className="letter-stamp" aria-hidden="true">
