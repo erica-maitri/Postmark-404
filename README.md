@@ -17,7 +17,9 @@
 ## Features
 
 - **Real HTTP `404` Status:** Every unmatched route—including nested paths like `/deep/nested/missing-route`—returns a real `404 Not Found` status while real pages (`/`, `/about`, `/projects`, `/contact`) and static assets (`/stamp.svg`, `/_next/static/*`) return `200 OK`.
-- **Dead Letter Sorter Counter:** Drag the pencil-addressed parcel letter into the **Home**, **About**, or **Projects** pigeonhole (or click a box directly) to stamp it with an animated `#b87579` wax seal and forward to that page.
+- **Dead Letter Sorter Counter:** Drag the pencil-addressed parcel letter into the **Home**, **About**, or **Projects** pigeonhole (or click a box directly) to stamp it with an animated `#b87579` wax seal, trigger a postal emoji burst, and forward to that page.
+- **Midnight Mail Train Storybook Scene:** Bespoke editorial illustration (`public/post-office-scene.jpg`) paired with a 3-beat interactive clerk narrative (*Midnight Arrival → Clerk's Hunch → Express Dispatch*).
+- **Click-Only Web Audio & 5-Click Secret:** Optional synthesized postal sound effects (completely silent until clicked, with an accessible Mute toggle) plus a hidden clerk log unlocked by tapping the postmark ring 5 times.
 - **Smart Path Suggestion (`lib/suggestRoute.ts`):** Pure word-splitting and fuzzy-matching helper with unit tests (`lib/suggestRoute.test.ts`). Displays a handwritten clerk note such as *"Did you mean `/projects`?"* with a one-click link, or falls back to *"Couldn't read the handwriting — sort it into a pigeonhole above."*
 - **Always-Visible Escape Hatch:** A high-contrast **Take me home** button remains visible at all times below the counter.
 - **Front Counter & Stub Sections:** Minimal home page (`/`) with links to `/about`, `/projects`, `/contact`, and quick test links to try both `/projcts` and `/deep/nested/missing-route`.
@@ -95,7 +97,8 @@ curl -I https://404-iota-weld.vercel.app/stamp.svg
   - `typescript` (`7.0.2`) — Apache-2.0 License
   - Built-in Node.js test runner (`node:test`, `node:assert/strict`)
 - **Assets:**
-  - `public/stamp.svg`, CSS scalloped stamp masks, postmark ring, and wax seal graphics — custom original SVG and CSS created for this project (no external images, icons, or audio files).
+  - `public/post-office-scene.jpg` — Original storybook illustration generated specifically for this project using Google Antigravity's `image-generator` tool.
+  - `public/stamp.svg`, CSS scalloped stamp masks, postmark ring, and wax seal graphics — custom original SVG and CSS created for this project (no external third-party images or audio files).
 
 ## AI disclosure
 

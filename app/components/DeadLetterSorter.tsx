@@ -289,6 +289,21 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
     ? `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(1deg) scale(1.02)`
     : undefined;
 
+  const storyBeat = stampedTarget
+    ? {
+        chapter: "Chapter III · Express Dispatch",
+        text: `Sealed and away! Your wax-stamped parcel is sliding down the express chute to ${stampedTarget.label}.`,
+      }
+    : suggestedRoute
+      ? {
+          chapter: "Chapter II · Clerk's Hunch",
+          text: `12:04 AM · The Midnight Mail Train dropped a smudged parcel—but our clerk recognizes the ink near ${suggestedRoute}.`,
+        }
+      : {
+          chapter: "Chapter I · Midnight Arrival",
+          text: "12:04 AM · The Midnight Mail Train tossed one stray parcel onto your window counter, and the rain smudged the street name.",
+        };
+
   return (
     <section
       className="post-office"
@@ -314,6 +329,20 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
           </div>
         </div>
       </header>
+
+      <figure className="story-frame">
+        <img
+          src="/post-office-scene.jpg"
+          alt="Warm storybook illustration of The Pocket Post Office counter at midnight, showing a glowing brass lamp, a tied parcel with a wax stamp, and a mail train steaming past an arched starry window."
+          width={1200}
+          height={569}
+          className="story-scene-img"
+        />
+        <figcaption className="story-caption">
+          <span className="story-chapter">{storyBeat.chapter}</span>
+          <span className="story-text">{storyBeat.text}</span>
+        </figcaption>
+      </figure>
 
       <div className="pigeonhole-rack" aria-label="Sorting pigeonholes">
         <div className="rack-header">

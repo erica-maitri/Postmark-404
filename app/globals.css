@@ -275,6 +275,52 @@ p {
   max-width: 56ch;
 }
 
+/* Storybook illustration frame + 3-beat narrative caption */
+.story-frame {
+  margin: 0;
+  background: var(--paper-surface);
+  border: 2px solid var(--strawberry-ink);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow:
+    0 6px 0 var(--strawberry-ink),
+    0 14px 28px rgba(89, 42, 53, 0.14);
+}
+
+.story-scene-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 280px;
+  object-fit: cover;
+  object-position: center 55%;
+  border-bottom: 2px solid var(--strawberry-ink);
+}
+
+.story-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.85rem 1.15rem;
+  background: var(--paper-surface);
+}
+
+.story-chapter {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--strawberry-ink);
+}
+
+.story-text {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.02rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--strawberry-ink);
+}
+
 /* Scalloped postage stamp badge (decorative item #1) */
 .scalloped-stamp {
   position: relative;
