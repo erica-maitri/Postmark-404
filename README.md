@@ -8,6 +8,7 @@ Minimal Next.js (App Router) project demonstrating a custom `app/not-found.tsx` 
 - `app/about/page.tsx`, `app/projects/page.tsx`, `app/contact/page.tsx` — Simple stub pages returning HTTP `200`
 - `app/not-found.tsx` — Server Component 404 entry reading `x-requested-path` from request headers and rendering `DeadLetterSorter`
 - `app/components/DeadLetterSorter.tsx` — Interactive **The Pocket Post Office** Dead Letter Sorter (click or drag the letter into **Home**, **About**, or **Projects** pigeonholes, stamp with a wax seal, or use the always-visible **Take me home** button)
+- `lib/suggestRoute.ts` & `lib/suggestRoute.test.ts` — Pure fuzzy path-suggestion helper (`suggestRoute`) and unit tests
 - `proxy.ts` — Forwards `x-requested-path` from `request.nextUrl.pathname` so server-rendered 404 responses include the exact requested path
 - `public/stamp.svg` — Static asset served at `/stamp.svg` with HTTP `200`
 
@@ -33,6 +34,12 @@ Minimal Next.js (App Router) project demonstrating a custom `app/not-found.tsx` 
    ```
 
 The app runs at `http://localhost:3000`.
+
+3. Run the unit tests for route suggestion:
+
+   ```bash
+   npm test
+   ```
 
 ## Verify HTTP Status Codes with `curl -I`
 
