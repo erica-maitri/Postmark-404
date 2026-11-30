@@ -24,8 +24,9 @@ interface DeadLetterSorterProps {
 
 /**
  * Interactive "Dead Letter Sorter" desk for The Pocket Post Office 404 page.
- * Supports clicking a pigeonhole or dragging the misdirected parcel letter into
- * one, stamping it with a wax seal before navigating to the chosen route.
+ * Supports full keyboard operation (Tab + Enter/Space on pigeonhole buttons),
+ * pointer drag-and-drop onto pigeonholes, live-region sorting announcements,
+ * and a prefers-reduced-motion fallback with no animation.
  */
 export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
   const router = useRouter();
@@ -75,9 +76,16 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
     setDragOffset({ x: 0, y: 0 });
     setStampedTarget(hole);
 
-    navTimerRef.current = setTimeout(() => {
-      router.push(hole.href);
-    }, 650);
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    navTimerRef.current = setTimeout(
+      () => {
+        router.push(hole.href);
+      },
+      prefersReducedMotion ? 250 : 650
+    );
   }
 
   function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
@@ -139,7 +147,8 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
           </h1>
           <p className="office-subtitle">
             Clerk on duty: a dead letter just landed on the counter. Drag it
-            into a pigeonhole—or click a box—to stamp and deliver it.
+            into a pigeonhole—or use Tab and Enter/Space on a box—to stamp and
+            deliver it.
           </p>
         </div>
 
@@ -152,8 +161,14 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
       </header>
 
       <div className="pigeonhole-rack" aria-label="Sorting pigeonholes">
-        <p className="rack-label">Pigeonholes · Click or drop letter</p>
-        <div className="pigeonholes-grid">
+        <p className="rack-label" id="pigeonhole-rack-label">
+          Pigeonholes · Tab + Enter/Space or drop letter
+        </p>
+        <div
+          className="pigeonholes-grid"
+          role="group"
+          aria-labelledby="pigeonhole-rack-label"
+        >
           {PIGEONHOLES.map((hole) => {
             const isTarget = hoveredId === hole.id;
             const isStamped = stampedTarget?.id === hole.id;
@@ -164,7 +179,8 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
                   pigeonholeRefs.current[hole.id] = el;
                 }}
                 type="button"
-                disabled={Boolean(stampedTarget)}
+                aria-disabled={Boolean(stampedTarget)}
+                aria-label={`Sort letter into ${hole.label} (${hole.href})`}
                 onClick={() => sortIntoPigeonhole(hole)}
                 className={[
                   "pigeonhole",
@@ -184,10 +200,15 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
       </div>
 
       <div className="apricot-counter">
-        <p className="counter-hint" aria-live="polite">
+        <p
+          className="counter-hint"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
           {stampedTarget
-            ? `Stamped for ${stampedTarget.label} — forwarding now...`
-            : "Drag the parcel letter up into a pigeonhole, or click any pigeonhole above."}
+            ? `Letter sorted into ${stampedTarget.label}`
+            : "Drag the parcel letter up into a pigeonhole, or select a pigeonhole with Tab and Enter."}
         </p>
 
         <div
@@ -243,8 +264,10 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
 
           {stampedTarget && (
             <div className="wax-seal" aria-hidden="true">
-              <span className="wax-seal-title">Sorted</span>
-              <span className="wax-seal-dest">{stampedTarget.label}</span>
+              <div className="wax-seal-core">
+                <span className="wax-seal-title">Sorted</span>
+                <span className="wax-seal-dest">{stampedTarget.label}</span>
+              </div>
             </div>
           )}
         </div>
