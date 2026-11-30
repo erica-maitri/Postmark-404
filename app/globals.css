@@ -1,11 +1,12 @@
 :root {
-  --bg: #f8f6f1;
-  --surface: #ffffff;
-  --ink: #191816;
-  --muted: #625d54;
-  --border: #e3ddd2;
-  --accent: #b83a24;
-  --accent-soft: #f9ebe8;
+  --parcel-paper: #fff1cb;
+  --apricot-counter: #f8c9ba;
+  --strawberry-ink: #592a35;
+  --wax-stamp: #b87579;
+  --paper-surface: #fff9e8;
+  --ink-muted: rgba(89, 42, 53, 0.74);
+  --ink-pencil: rgba(89, 42, 53, 0.8);
+  --ink-border: rgba(89, 42, 53, 0.24);
 }
 
 * {
@@ -16,11 +17,11 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--bg);
-  color: var(--ink);
+  background: var(--parcel-paper);
+  color: var(--strawberry-ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
     Arial, sans-serif;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
 a {
@@ -28,9 +29,9 @@ a {
 }
 
 .shell {
-  max-width: 720px;
+  max-width: 820px;
   margin: 0 auto;
-  padding: 2rem 1.25rem 4rem;
+  padding: 1.5rem 1.25rem 3.5rem;
 }
 
 .site-header {
@@ -38,8 +39,8 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--border);
+  padding-bottom: 1rem;
+  border-bottom: 1.5px solid var(--ink-border);
 }
 
 .brand {
@@ -52,7 +53,7 @@ a {
   display: flex;
   gap: 1.25rem;
   font-size: 0.95rem;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .nav-links a {
@@ -60,20 +61,22 @@ a {
 }
 
 .nav-links a:hover {
-  color: var(--ink);
+  color: var(--strawberry-ink);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
 .main-content {
-  padding-top: 3rem;
+  padding-top: 2rem;
 }
 
+/* Shared card styles for Home and stub pages */
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: var(--paper-surface);
+  border: 1.5px solid var(--ink-border);
+  border-radius: 14px;
   padding: 2rem;
+  box-shadow: 0 6px 0 rgba(89, 42, 53, 0.08);
 }
 
 .eyebrow {
@@ -82,9 +85,9 @@ a {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 0.25rem 0.6rem;
+  color: var(--strawberry-ink);
+  background: var(--apricot-counter);
+  padding: 0.25rem 0.65rem;
   border-radius: 999px;
   margin-bottom: 1rem;
 }
@@ -92,32 +95,13 @@ a {
 h1 {
   margin: 0 0 0.75rem;
   font-size: clamp(1.75rem, 3.5vw, 2.25rem);
-  line-height: 1.2;
+  line-height: 1.18;
   letter-spacing: -0.025em;
 }
 
 p {
   margin: 0 0 1.25rem;
-  color: var(--muted);
-}
-
-.path-box {
-  margin: 1.25rem 0 1.5rem;
-  padding: 0.85rem 1rem;
-  background: var(--bg);
-  border: 1px dashed var(--border);
-  border-radius: 8px;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-.path-value {
-  display: block;
-  margin-top: 0.35rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.95rem;
-  color: var(--ink);
-  word-break: break-all;
+  color: var(--ink-muted);
 }
 
 .link-list {
@@ -131,21 +115,455 @@ p {
 
 .button-link {
   display: inline-block;
-  padding: 0.55rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: 0.55rem 1.05rem;
+  border: 1.5px solid var(--ink-border);
+  border-radius: 9px;
   text-decoration: none;
-  font-size: 0.92rem;
-  font-weight: 500;
-  background: var(--surface);
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: var(--parcel-paper);
+  color: var(--strawberry-ink);
+  transition: transform 120ms ease, border-color 120ms ease,
+    background-color 120ms ease;
 }
 
 .button-link:hover {
-  border-color: var(--ink);
+  border-color: var(--strawberry-ink);
+  transform: translateY(-1px);
 }
 
-.button-link.primary {
-  background: var(--ink);
-  color: var(--surface);
-  border-color: var(--ink);
+/* =========================================================
+   The Pocket Post Office — Dead Letter Sorter (404 page)
+   ========================================================= */
+
+.post-office {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.office-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.office-title {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.75rem, 4vw, 2.35rem);
+  color: var(--strawberry-ink);
+}
+
+.office-subtitle {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--ink-muted);
+  max-width: 54ch;
+}
+
+/* Scalloped postage stamp badge (decorative item #1) */
+.scalloped-stamp {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 88px;
+  padding: 0.65rem 0.9rem;
+  background: var(--paper-surface);
+  color: var(--strawberry-ink);
+  text-align: center;
+  -webkit-mask:
+    radial-gradient(5px at 50% 0, transparent 4px, #000 4.5px) 50% 0 / 12px 100% repeat-x,
+    radial-gradient(5px at 50% 100%, transparent 4px, #000 4.5px) 50% 100% / 12px 100% repeat-x,
+    radial-gradient(5px at 0 50%, transparent 4px, #000 4.5px) 0 50% / 100% 12px repeat-y,
+    radial-gradient(5px at 100% 50%, transparent 4px, #000 4.5px) 100% 50% / 100% 12px repeat-y;
+  -webkit-mask-composite: destination-in;
+  mask:
+    radial-gradient(5px at 50% 0, transparent 4px, #000 4.5px) 50% 0 / 12px 100% repeat-x,
+    radial-gradient(5px at 50% 100%, transparent 4px, #000 4.5px) 50% 100% / 12px 100% repeat-x,
+    radial-gradient(5px at 0 50%, transparent 4px, #000 4.5px) 0 50% / 100% 12px repeat-y,
+    radial-gradient(5px at 100% 50%, transparent 4px, #000 4.5px) 100% 50% / 100% 12px repeat-y;
+  mask-composite: intersect;
+  filter: drop-shadow(0 2px 0 rgba(89, 42, 53, 0.25));
+}
+
+.scalloped-stamp-inner {
+  border: 1.5px solid var(--strawberry-ink);
+  padding: 0.35rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.scalloped-stamp-code {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.scalloped-stamp-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-top: 0.15rem;
+}
+
+/* Pigeonholes rack behind the counter */
+.pigeonhole-rack {
+  background: var(--strawberry-ink);
+  border-radius: 14px 14px 4px 4px;
+  padding: 0.85rem;
+  box-shadow: 0 6px 0 rgba(89, 42, 53, 0.16);
+}
+
+.rack-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--parcel-paper);
+  opacity: 0.85;
+  margin: 0 0 0.65rem 0.2rem;
+}
+
+.pigeonholes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.pigeonhole {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 112px;
+  padding: 1rem 0.75rem;
+  border: 2px solid rgba(255, 241, 203, 0.25);
+  border-radius: 8px;
+  background: #441f28;
+  box-shadow: inset 0 8px 16px rgba(24, 9, 13, 0.45);
+  color: var(--parcel-paper);
+  cursor: pointer;
+  font: inherit;
+  transition: transform 140ms ease, border-color 140ms ease,
+    background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.pigeonhole:hover,
+.pigeonhole:focus-visible {
+  border-color: var(--parcel-paper);
+  background: #4f2530;
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.pigeonhole.is-drop-target {
+  border-color: var(--apricot-counter);
+  border-style: dashed;
+  background: #622f3c;
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: inset 0 8px 18px rgba(24, 9, 13, 0.35),
+    0 0 0 3px rgba(248, 201, 186, 0.45);
+}
+
+.pigeonhole.is-stamped {
+  border-color: var(--wax-stamp);
+  background: #5b2b37;
+}
+
+.pigeonhole-box-id {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--apricot-counter);
+}
+
+.pigeonhole-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.pigeonhole-route {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+
+/* Apricot counter */
+.apricot-counter {
+  position: relative;
+  background: var(--apricot-counter);
+  border: 2px solid var(--strawberry-ink);
+  border-radius: 14px;
+  padding: 1.65rem 1.35rem 1.85rem;
+  box-shadow: 0 8px 0 var(--strawberry-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.15rem;
+}
+
+.counter-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--strawberry-ink);
+  text-align: center;
+}
+
+/* Flat parcel-paper letter card (NO flap-lift envelope) */
+.dead-letter {
+  position: relative;
+  width: min(100%, 490px);
+  background: var(--parcel-paper);
+  border: 2px solid var(--strawberry-ink);
+  border-radius: 8px;
+  padding: 1.35rem 1.45rem 1.45rem;
+  box-shadow: 0 10px 22px rgba(89, 42, 53, 0.18);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  animation: letterLand 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dead-letter.is-dragging {
+  cursor: grabbing;
+  z-index: 40;
+  box-shadow: 0 22px 36px rgba(89, 42, 53, 0.28);
+}
+
+.dead-letter.is-stamped {
+  cursor: default;
+}
+
+.letter-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+/* Postmark cancellation ring (decorative item #2) */
+.postmark-ring {
+  width: 68px;
+  height: 68px;
+  border: 1.5px dashed rgba(89, 42, 53, 0.45);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-10deg);
+  color: rgba(89, 42, 53, 0.72);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.25;
+}
+
+/* Corner scalloped postage stamp on the letter (decorative item #3) */
+.letter-stamp {
+  padding: 0.45rem 0.65rem;
+  background: var(--apricot-counter);
+  color: var(--strawberry-ink);
+  -webkit-mask:
+    radial-gradient(4px at 50% 0, transparent 3.2px, #000 3.7px) 50% 0 / 10px 100% repeat-x,
+    radial-gradient(4px at 50% 100%, transparent 3.2px, #000 3.7px) 50% 100% / 10px 100% repeat-x,
+    radial-gradient(4px at 0 50%, transparent 3.2px, #000 3.7px) 0 50% / 100% 10px repeat-y,
+    radial-gradient(4px at 100% 50%, transparent 3.2px, #000 3.7px) 100% 50% / 100% 10px repeat-y;
+  -webkit-mask-composite: destination-in;
+  mask:
+    radial-gradient(4px at 50% 0, transparent 3.2px, #000 3.7px) 50% 0 / 10px 100% repeat-x,
+    radial-gradient(4px at 50% 100%, transparent 3.2px, #000 3.7px) 50% 100% / 10px 100% repeat-x,
+    radial-gradient(4px at 0 50%, transparent 3.2px, #000 3.7px) 0 50% / 100% 10px repeat-y,
+    radial-gradient(4px at 100% 50%, transparent 3.2px, #000 3.7px) 100% 50% / 100% 10px repeat-y;
+  mask-composite: intersect;
+  filter: drop-shadow(0 1.5px 0 rgba(89, 42, 53, 0.32));
+}
+
+.letter-stamp-frame {
+  border: 1px solid var(--strawberry-ink);
+  padding: 0.25rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.address-block {
+  border-top: 1px solid rgba(89, 42, 53, 0.2);
+  padding-top: 0.85rem;
+}
+
+.address-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 0.2rem;
+}
+
+.pencil-address {
+  display: block;
+  font-family: var(--font-handwriting), "Segoe Print", "Bradley Hand", cursive;
+  font-size: clamp(1.55rem, 3.2vw, 2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-pencil);
+  letter-spacing: 0.01em;
+  word-break: break-word;
+  padding-bottom: 0.3rem;
+  border-bottom: 1.5px dashed rgba(89, 42, 53, 0.28);
+}
+
+.letter-meta {
+  margin: 0.65rem 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+/* Wax seal animation (decorative item #4, shown when stamped) */
+.wax-seal {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1rem;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #cb8a8e 0%,
+    var(--wax-stamp) 62%,
+    #94565a 100%
+  );
+  border: 2px solid var(--strawberry-ink);
+  box-shadow: 0 4px 0 rgba(89, 42, 53, 0.3),
+    inset 0 0 0 6px rgba(89, 42, 53, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--parcel-paper);
+  text-align: center;
+  line-height: 1.05;
+  pointer-events: none;
+  animation: waxStampPress 340ms cubic-bezier(0.2, 1.35, 0.4, 1) forwards;
+}
+
+.wax-seal-title {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.wax-seal-dest {
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-top: 0.15rem;
+}
+
+/* Always-visible dominant "Take me home" action */
+.home-cta-row {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.35rem;
+}
+
+.take-me-home-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 240px;
+  padding: 0.95rem 2rem;
+  border-radius: 12px;
+  border: 2px solid var(--strawberry-ink);
+  background: var(--strawberry-ink);
+  color: var(--parcel-paper);
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  box-shadow: 0 5px 0 rgba(89, 42, 53, 0.25);
+  transition: transform 120ms ease, box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+
+.take-me-home-btn:hover,
+.take-me-home-btn:focus-visible {
+  background: #6c3340;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 rgba(89, 42, 53, 0.28);
+  outline: none;
+}
+
+.take-me-home-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(89, 42, 53, 0.25);
+}
+
+@keyframes letterLand {
+  0% {
+    opacity: 0;
+    transform: translateY(-22px) rotate(-3deg) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(-1deg) scale(1);
+  }
+}
+
+@keyframes waxStampPress {
+  0% {
+    opacity: 0;
+    transform: scale(1.9) rotate(-18deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .pigeonholes-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pigeonhole {
+    min-height: 76px;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 0.85rem 1rem;
+  }
+
+  .take-me-home-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dead-letter,
+  .wax-seal {
+    animation: none;
+  }
 }

@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
+import { Caveat } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
 
+const caveat = Caveat({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-handwriting",
+});
+
 export const metadata: Metadata = {
-  title: "Postmark 404",
-  description: "Minimal Next.js App Router project with a custom HTTP 404 page.",
+  title: "Postmark 404 — The Pocket Post Office",
+  description:
+    "Minimal Next.js App Router project with a custom HTTP 404 Dead Letter Sorter.",
   icons: {
     icon: "/stamp.svg",
   },
@@ -16,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={caveat.variable}>
       <body>
         <div className="shell">
           <header className="site-header">
