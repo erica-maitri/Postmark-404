@@ -432,10 +432,31 @@ p {
   border-bottom: 1.5px dashed rgba(89, 42, 53, 0.28);
 }
 
-.letter-meta {
-  margin: 0.65rem 0 0;
-  font-size: 0.82rem;
-  color: var(--ink-muted);
+.clerk-note {
+  margin: 0.7rem 0 0;
+  font-family: var(--font-handwriting), "Segoe Print", "Bradley Hand", cursive;
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--strawberry-ink);
+}
+
+.clerk-note-link {
+  display: inline-block;
+  padding: 0 0.35rem;
+  border-radius: 6px;
+  background: var(--apricot-counter);
+  color: var(--strawberry-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+
+.clerk-note-link:hover,
+.clerk-note-link:focus-visible {
+  background: var(--strawberry-ink);
+  color: var(--parcel-paper);
+  outline: none;
 }
 
 /* Wax seal animation (decorative item #4, shown when stamped) */

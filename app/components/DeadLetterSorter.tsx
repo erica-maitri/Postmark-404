@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { suggestRoute } from "@/lib/suggestRoute";
 
 interface Pigeonhole {
   id: string;
@@ -31,6 +32,7 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
   const pathname = usePathname();
   const displayPath =
     pathname && pathname !== "/_not-found" ? pathname : (serverPath ?? "/");
+  const suggestedRoute = suggestRoute(displayPath);
 
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -80,6 +82,9 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
 
   function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (stampedTarget || event.button !== 0) return;
+    if (event.target instanceof Element && event.target.closest("a, button")) {
+      return;
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
     dragOriginRef.current = { x: event.clientX, y: event.clientY };
     setIsDragging(true);
@@ -221,8 +226,18 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
           <div className="address-block">
             <span className="address-label">Addressed in pencil to</span>
             <code className="pencil-address">{displayPath}</code>
-            <p className="letter-meta">
-              Undeliverable route · No matching pigeonhole at this address.
+            <p className="clerk-note">
+              {suggestedRoute ? (
+                <>
+                  Clerk&apos;s note: Did you mean{" "}
+                  <Link href={suggestedRoute} className="clerk-note-link">
+                    {suggestedRoute}
+                  </Link>
+                  ?
+                </>
+              ) : (
+                "Clerk's note: Couldn't read the handwriting — sort it into a pigeonhole above."
+              )}
             </p>
           </div>
 
