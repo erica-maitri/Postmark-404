@@ -1,4 +1,14 @@
-export const SITE_ROUTES = ["/about", "/projects", "/contact"] as const;
+export interface RouteTarget {
+  keyword: string;
+  href: string;
+}
+
+export const SITE_ROUTE_TARGETS: readonly RouteTarget[] = [
+  { keyword: "about", href: "/about" },
+  { keyword: "projects", href: "/projects" },
+  { keyword: "contact", href: "/contact" },
+  { keyword: "home", href: "/" },
+] as const;
 
 const MIN_WORD_LENGTH = 3;
 const MATCH_THRESHOLD = 0.6;
@@ -39,7 +49,7 @@ function levenshtein(a: string, b: string): number {
 }
 
 /**
- * Scores fuzzy similarity in [0, 1] between a URL word and a route word.
+ * Scores fuzzy similarity in [0, 1] between a URL word and a route keyword.
  */
 function scoreWords(urlWord: string, routeWord: string): number {
   if (urlWord === routeWord) return 1;
@@ -63,38 +73,30 @@ function scoreWords(urlWord: string, routeWord: string): number {
 }
 
 /**
- * Splits a missing URL into words and fuzzy-matches them against known site
- * routes, returning the best matching route or null when nothing matches well.
+ * Splits a missing URL into words and fuzzy-matches them against
+ * ["about", "projects", "contact", "home"], returning the best matching route
+ * path (e.g. "/projects" or "/") or null when nothing matches well.
  */
 export function suggestRoute(
   missingPath: string,
-  routes: readonly string[] = SITE_ROUTES
+  targets: readonly RouteTarget[] = SITE_ROUTE_TARGETS
 ): string | null {
   const urlWords = splitPathIntoWords(missingPath);
   if (urlWords.length === 0) return null;
 
-  let bestRoute: string | null = null;
+  let bestHref: string | null = null;
   let bestScore = 0;
 
-  for (const route of routes) {
-    const routeWords = splitPathIntoWords(route);
-    if (routeWords.length === 0) continue;
-
-    let routeBest = 0;
+  for (const target of targets) {
+    const keyword = target.keyword.toLowerCase();
     for (const urlWord of urlWords) {
-      for (const routeWord of routeWords) {
-        const score = scoreWords(urlWord, routeWord);
-        if (score > routeBest) {
-          routeBest = score;
-        }
+      const score = scoreWords(urlWord, keyword);
+      if (score >= MATCH_THRESHOLD && score > bestScore) {
+        bestScore = score;
+        bestHref = target.href;
       }
-    }
-
-    if (routeBest >= MATCH_THRESHOLD && routeBest > bestScore) {
-      bestScore = routeBest;
-      bestRoute = route;
     }
   }
 
-  return bestRoute;
+  return bestHref;
 }

@@ -13,20 +13,23 @@ interface Pigeonhole {
 }
 
 const PIGEONHOLES: Pigeonhole[] = [
-  { id: "home", boxCode: "Box 01", label: "Home", href: "/" },
-  { id: "about", boxCode: "Box 02", label: "About", href: "/about" },
-  { id: "projects", boxCode: "Box 03", label: "Projects", href: "/projects" },
+  { id: "home", boxCode: "01", label: "Home", href: "/" },
+  { id: "about", boxCode: "02", label: "About", href: "/about" },
+  { id: "projects", boxCode: "03", label: "Projects", href: "/projects" },
 ];
+
+const SECRET_CLICKS_REQUIRED = 5;
+const NAVIGATE_DELAY_MS = 900;
 
 interface DeadLetterSorterProps {
   serverPath: string | null;
 }
 
 /**
- * Interactive "Dead Letter Sorter" desk for The Pocket Post Office 404 page.
- * Supports full keyboard operation (Tab + Enter/Space on pigeonhole buttons,
- * plus 1/2/3 shortcuts), pointer drag-and-drop onto pigeonholes, live-region
- * sorting announcements, and a prefers-reduced-motion fallback with no animation.
+ * Interactive "Postmark 404 — The Pocket Post Office" sorting counter.
+ * Supports dragging the cream envelope into a pigeonhole or selecting one via
+ * Tab + Enter/Space, stamps with a wax seal, slides the envelope into the slot,
+ * announces via aria-live, and navigates after 900ms.
  */
 export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
   const router = useRouter();
@@ -36,72 +39,69 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
   const suggestedRoute = suggestRoute(displayPath);
 
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [slideOffset, setSlideOffset] = useState<{ x: number; y: number } | null>(
+    null
+  );
   const [isDragging, setIsDragging] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [stampedTarget, setStampedTarget] = useState<Pigeonhole | null>(null);
+  const [postmarkClicks, setPostmarkClicks] = useState(0);
+
+  const secretUnlocked = postmarkClicks >= SECRET_CLICKS_REQUIRED;
 
   const dragOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const envelopeRef = useRef<HTMLDivElement | null>(null);
   const pigeonholeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const slideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current) clearTimeout(navTimerRef.current);
+      if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
+    };
+  }, []);
 
   const sortIntoPigeonhole = useCallback(
     (hole: Pigeonhole) => {
       if (stampedTarget) return;
-      setIsDragging(false);
-      setHoveredId(null);
-      setDragOffset({ x: 0, y: 0 });
-      setStampedTarget(hole);
 
       const prefersReducedMotion =
         typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      navTimerRef.current = setTimeout(
-        () => {
-          router.push(hole.href);
-        },
-        prefersReducedMotion ? 250 : 650
-      );
+      setIsDragging(false);
+      setHoveredId(null);
+      setDragOffset({ x: 0, y: 0 });
+      setStampedTarget(hole);
+
+      if (!prefersReducedMotion) {
+        const envelopeEl = envelopeRef.current;
+        const targetEl = pigeonholeRefs.current[hole.id];
+        if (envelopeEl && targetEl) {
+          const envRect = envelopeEl.getBoundingClientRect();
+          const boxRect = targetEl.getBoundingClientRect();
+          const dx =
+            boxRect.left +
+            boxRect.width / 2 -
+            (envRect.left + envRect.width / 2);
+          const dy =
+            boxRect.top +
+            boxRect.height / 2 -
+            (envRect.top + envRect.height / 2);
+
+          slideTimerRef.current = setTimeout(() => {
+            setSlideOffset({ x: dx, y: dy });
+          }, 260);
+        }
+      }
+
+      navTimerRef.current = setTimeout(() => {
+        router.push(hole.href);
+      }, NAVIGATE_DELAY_MS);
     },
     [router, stampedTarget]
   );
-
-  useEffect(() => {
-    return () => {
-      if (navTimerRef.current) {
-        clearTimeout(navTimerRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    function handleKeyShortcut(event: KeyboardEvent) {
-      if (
-        stampedTarget ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.shiftKey
-      ) {
-        return;
-      }
-      const target = event.target;
-      if (
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        (target instanceof HTMLElement && target.isContentEditable)
-      ) {
-        return;
-      }
-      const index = Number(event.key) - 1;
-      if (index >= 0 && index < PIGEONHOLES.length) {
-        sortIntoPigeonhole(PIGEONHOLES[index]);
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyShortcut);
-    return () => window.removeEventListener("keydown", handleKeyShortcut);
-  }, [sortIntoPigeonhole, stampedTarget]);
 
   function findHitPigeonhole(clientX: number, clientY: number): Pigeonhole | null {
     for (const hole of PIGEONHOLES) {
@@ -163,9 +163,22 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
     setDragOffset({ x: 0, y: 0 });
   }
 
-  const letterTransform = isDragging
-    ? `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(1deg) scale(1.02)`
-    : undefined;
+  function handlePostmarkClick() {
+    if (secretUnlocked) return;
+    setPostmarkClicks((count) => count + 1);
+  }
+
+  const envelopeStyle = isDragging
+    ? {
+        transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(1deg) scale(1.02)`,
+        animation: "none",
+      }
+    : slideOffset
+      ? {
+          transform: `translate3d(${slideOffset.x}px, ${slideOffset.y}px, 0) scale(0.32)`,
+          opacity: 0,
+        }
+      : undefined;
 
   return (
     <section
@@ -174,35 +187,48 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
     >
       <header className="office-header">
         <div>
-          <span className="office-kicker">Dead Letter Office · Sorting Desk</span>
+          <span className="office-kicker">
+            Postmark 404 · The Pocket Post Office
+          </span>
           <h1 id="pocket-post-office-heading" className="office-title">
-            The Pocket Post Office
+            Return to sender: this address doesn&apos;t exist.
           </h1>
           <p className="office-subtitle">
-            Clerk on duty: a misdirected parcel just landed on the counter. Drag
-            it into a pigeonhole—or press Tab + Enter/Space—to stamp and route
-            it.
+            This page may have moved, been misaddressed, or never existed in our
+            ledger.
           </p>
         </div>
 
-        <div className="scalloped-stamp" aria-label="HTTP 404 Dead Letter">
-          <div className="scalloped-stamp-inner">
-            <span className="scalloped-stamp-code">404</span>
-            <span className="scalloped-stamp-label">Dead Letter</span>
-          </div>
-        </div>
+        {/* Decorative element #1: handwritten sticky note */}
+        <aside className="sticky-note" aria-label="Clerk's note">
+          <span className="sticky-note-pin" aria-hidden="true" />
+          <p className="sticky-note-text">
+            {suggestedRoute ? (
+              <>
+                Did you mean{" "}
+                <Link href={suggestedRoute} className="sticky-note-link">
+                  {suggestedRoute}
+                </Link>
+                ?
+              </>
+            ) : (
+              "Couldn't read the handwriting. Try a pigeonhole below."
+            )}
+          </p>
+        </aside>
       </header>
 
-      <div className="pigeonhole-rack" aria-label="Sorting pigeonholes">
-        <div className="rack-header">
-          <p className="rack-label" id="pigeonhole-rack-label">
-            Dead Letter Sorting Rack
-          </p>
-          <p className="rack-shortcut-hint">
-            Click, drag letter, or Tab + Enter
-          </p>
-        </div>
+      <div className="home-cta-row">
+        <Link href="/" className="take-me-home-btn">
+          Take me home
+        </Link>
+      </div>
 
+      {/* Behind the counter: 3 labelled pigeonholes in a row */}
+      <div className="pigeonhole-rack" aria-label="Pigeonhole sorting slots">
+        <p className="rack-label" id="pigeonhole-rack-label">
+          Behind the counter · Drag envelope or press Tab + Enter/Space
+        </p>
         <div
           className="pigeonholes-grid"
           role="group"
@@ -229,7 +255,7 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
                   .filter(Boolean)
                   .join(" ")}
               >
-                <span className="pigeonhole-box-id">{hole.boxCode}</span>
+                <span className="pigeonhole-box-id">Slot {hole.boxCode}</span>
                 <span className="pigeonhole-name">{hole.label}</span>
                 <span className="pigeonhole-route">{hole.href}</span>
               </button>
@@ -238,80 +264,91 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
         </div>
       </div>
 
+      {/* Apricot counter across the bottom with centered cream envelope */}
       <div className="apricot-counter">
-        <div className="counter-status-bar">
-          <p
-            className="counter-hint"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {stampedTarget
-              ? `Letter sorted into ${stampedTarget.label}`
-              : "Drag the letter into a pigeonhole or select a box with Tab + Enter."}
-          </p>
-          <span className="counter-badge">HTTP 404</span>
-        </div>
+        {secretUnlocked && (
+          <div className="stamp-confetti" aria-hidden="true">
+            <span className="confetti-stamp c1">404</span>
+            <span className="confetti-stamp c2">1ST</span>
+            <span className="confetti-stamp c3">POST</span>
+            <span className="confetti-stamp c4">404</span>
+            <span className="confetti-stamp c5">AIR</span>
+            <span className="confetti-stamp c6">VIP</span>
+          </div>
+        )}
+
+        <p
+          className="counter-status"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {stampedTarget
+            ? `Letter sorted into ${stampedTarget.label}. Delivering you now.`
+            : "Apricot counter · Drag the envelope into a pigeonhole above, or select a slot with Tab + Enter."}
+        </p>
 
         <div
+          ref={envelopeRef}
           className={[
-            "dead-letter",
+            "cream-envelope",
             isDragging ? "is-dragging" : "",
             stampedTarget ? "is-stamped" : "",
+            slideOffset ? "is-sliding" : "",
           ]
             .filter(Boolean)
             .join(" ")}
-          style={
-            letterTransform
-              ? { transform: letterTransform, animation: "none" }
-              : undefined
-          }
+          style={envelopeStyle}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerCancel}
         >
-          <div className="letter-ledger-strip">
-            <span>Parcel Post · Return to Sender</span>
-            <span>Clerk Desk 01</span>
-          </div>
+          {/* Decorative element #2: scalloped stamp edge badge */}
+          <div className="envelope-top-row">
+            {/* Decorative element #3: dotted-border postmark circle reading "404" (click 5x secret) */}
+            <button
+              type="button"
+              className={[
+                "postmark-circle",
+                secretUnlocked ? "is-upgraded" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              onClick={handlePostmarkClick}
+              aria-label={
+                secretUnlocked
+                  ? "Postmark 404 — First class secret unlocked"
+                  : `Postmark 404 (${postmarkClicks} of ${SECRET_CLICKS_REQUIRED})`
+              }
+            >
+              <span className="postmark-code">404</span>
+              <span className="postmark-sub">POST</span>
+            </button>
 
-          <div className="letter-top-row">
-            <div className="postmark-group" aria-hidden="true">
-              <div className="postmark-ring">
-                <span>Pocket</span>
-                <span>Post</span>
-                <span>404</span>
-              </div>
-              <div className="postmark-bars" />
-            </div>
-
-            <div className="letter-stamp" aria-hidden="true">
-              <div className="letter-stamp-frame">
-                <div>404</div>
-                <div>RETURN</div>
+            <div className="scalloped-stamp" aria-hidden="true">
+              <div className="scalloped-stamp-inner">
+                <span>{secretUnlocked ? "1ST" : "404"}</span>
+                <span>{secretUnlocked ? "CLASS" : "MAIL"}</span>
               </div>
             </div>
           </div>
 
           <div className="address-block">
-            <span className="address-label">Addressed in pencil to</span>
-            <code className="pencil-address">{displayPath}</code>
-            <p className="clerk-note">
-              {suggestedRoute ? (
-                <>
-                  Clerk&apos;s note: Did you mean{" "}
-                  <Link href={suggestedRoute} className="clerk-note-link">
-                    {suggestedRoute}
-                  </Link>
-                  ?
-                </>
-              ) : (
-                "Clerk's note: Couldn't read the handwriting — sort it into a pigeonhole above."
-              )}
+            <p className="pencil-address">
+              <span className="pencil-prefix">To:</span>{" "}
+              <span className="pencil-path">{displayPath}</span>
             </p>
           </div>
 
+          {secretUnlocked && (
+            <p className="secret-note" role="status">
+              You found the postmaster&apos;s secret. Your letter has been
+              upgraded to first class.
+            </p>
+          )}
+
+          {/* Decorative element #4: wax-seal stamp on sort */}
           {stampedTarget && (
             <div className="wax-seal" aria-hidden="true">
               <div className="wax-seal-core">
@@ -321,12 +358,6 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
             </div>
           )}
         </div>
-      </div>
-
-      <div className="home-cta-row">
-        <Link href="/" className="take-me-home-btn">
-          Take me home
-        </Link>
       </div>
     </section>
   );

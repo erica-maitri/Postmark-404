@@ -8,40 +8,51 @@ const sections = [
 
 export default function HomePage() {
   return (
-    <section className="card">
-      <span className="eyebrow">The Pocket Post Office · Front Counter</span>
-      <h1>Every lost route lands on the sorting counter.</h1>
-      <p>
-        Real sections resolve with HTTP 200. Visit any unknown path and the
-        Dead Letter Sorter catches it with a real HTTP 404, reads the missing
-        address in pencil, and lets the clerk on duty route it back to safety.
-      </p>
+    <div className="counter-page">
+      <section className="counter-card">
+        <span className="eyebrow">Postmark 404 · Front Counter</span>
+        <h1>Welcome to The Pocket Post Office.</h1>
+        <p>
+          Every valid counter route is stamped and delivered with HTTP 200.
+          Send a misaddressed parcel to any unknown URL and our dead-letter
+          sorter catches it with a real HTTP 404.
+        </p>
 
-      <ul className="link-list">
-        {sections.map((section) => (
-          <li key={section.href}>
-            <Link href={section.href} className="button-link">
-              {section.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+        <ul className="link-list">
+          {sections.map((section) => (
+            <li key={section.href}>
+              <Link href={section.href} className="button-link">
+                {section.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
 
-      <div className="dispatch-tray">
+        <p className="handwritten-note">
+          Clerk&apos;s window is open — pick a section or test a lost letter
+          below.
+        </p>
+      </section>
+
+      <section className="counter-apricot-deck" aria-label="Test dead letters">
         <p className="dispatch-tray-title">
-          Test the Dead Letter Sorter (returns real HTTP 404)
+          Dispatch a test dead letter (returns HTTP 404)
         </p>
         <div className="dispatch-tray-links">
           <Link href="/projcts" className="dispatch-pill">
-            <span>Typo suggestion:</span>
+            <span>Typo match:</span>
             <code>/projcts</code>
           </Link>
+          <Link href="/hello/nothing-here" className="dispatch-pill">
+            <span>Lost route:</span>
+            <code>/hello/nothing-here</code>
+          </Link>
           <Link href="/deep/nested/missing-route" className="dispatch-pill">
-            <span>Deep lost route:</span>
+            <span>Nested route:</span>
             <code>/deep/nested/missing-route</code>
           </Link>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

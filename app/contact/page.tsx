@@ -7,16 +7,30 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <section className="card">
-      <span className="eyebrow">Delivered · /contact</span>
-      <h1>Contact</h1>
-      <p>
-        Simple stub contact section linked from the home page and 404 fallback
-        navigation.
-      </p>
-      <Link href="/" className="button-link">
-        Back to home
-      </Link>
-    </section>
+    <div className="counter-page">
+      <section className="counter-card">
+        <span className="eyebrow">Delivered · /contact</span>
+        <h1>Contact Window</h1>
+        <p>
+          Need to reach the postmaster? This counter stub resolves with HTTP
+          200 and shares the same parcel-paper stationery as the sorting desk.
+        </p>
+        <p className="handwritten-note">
+          Postmaster&apos;s window is open for inquiries.
+        </p>
+        <ul className="link-list">
+          <li>
+            <Link href="/" className="button-link">
+              Back to Front Counter
+            </Link>
+          </li>
+          <li>
+            <Link href="/about" className="button-link">
+              About
+            </Link>
+          </li>
+        </ul>
+      </section>
+    </div>
   );
 }

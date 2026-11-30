@@ -14,8 +14,9 @@ A Next.js (App Router) 404 experience built as **The Pocket Post Office** with a
 
 You step behind the apricot counter (`#f8c9ba`) as the new sorting clerk at **The Pocket Post Office**. Whenever someone visits a missing URL, a flat parcel-paper letter (`#fff1cb`) lands on your desk, addressed in pencil (`Caveat` handwriting) to the exact path they requested.
 
-- **Smart Clerk Note:** `suggestRoute` splits the missing URL into words and fuzzy-matches them against real site routes. If a word resembles a real page (like `/projcts`), the clerk scribbles *"Did you mean `/projects`?"* with a one-click link. Otherwise, the note admits the handwriting is unreadable and points up to the sorting rack.
-- **Dead Letter Sorter:** Click or drag the letter into one of three labelled pigeonholes (**Home**, **About**, **Projects**) — or operate everything with `Tab` + `Enter`/`Space` (plus `1` / `2` / `3` shortcuts) — to press an animated `#b87579` wax seal onto the letter and forward it.
+- **Smart Clerk Note:** `suggestRoute` splits the missing URL into words and fuzzy-matches them against `["about", "projects", "contact", "home"]`. If a word resembles a real page (like `/projcts`), a handwritten sticky note asks *"Did you mean `/projects`?"* with a one-click link. Otherwise, it says *"Couldn't read the handwriting. Try a pigeonhole below."*
+- **Dead Letter Sorter:** Click or drag the cream envelope into one of three labelled pigeonholes (**Home**, **About**, **Projects**) — or operate everything with `Tab` + `Enter`/`Space` — to stamp it with a `#b87579` wax seal, slide the envelope into the slot, announce via `aria-live`, and navigate after 900ms.
+- **Postmaster's Secret:** Click the dotted `404` postmark circle 5 times to unlock first-class status and CSS stamp confetti.
 - **Always Accessible Escape:** A dominant **Take me home** button stays visible at all times, `aria-live="polite"` announces `"Letter sorted into <Destination>"`, and `prefers-reduced-motion: reduce` disables all animations.
 
 ## Project Structure

@@ -3,9 +3,9 @@ import { headers } from "next/headers";
 import { DeadLetterSorter } from "./components/DeadLetterSorter";
 
 export const metadata: Metadata = {
-  title: "404 — The Pocket Post Office",
+  title: "Postmark 404 — The Pocket Post Office",
   description:
-    "Dead Letter Sorter: route an undeliverable URL into Home, About, or Projects.",
+    "Return to sender: sort an undeliverable URL at The Pocket Post Office.",
 };
 
 export default async function NotFound() {

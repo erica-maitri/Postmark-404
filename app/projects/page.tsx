@@ -7,17 +7,31 @@ export const metadata: Metadata = {
 
 export default function ProjectsPage() {
   return (
-    <section className="card">
-      <span className="eyebrow">Delivered · /projects</span>
-      <h1>Projects</h1>
-      <p>
-        Placeholder projects directory. Any sub-route not explicitly defined
-        here (for example, <code>/projects/missing-item</code>) returns HTTP
-        404.
-      </p>
-      <Link href="/" className="button-link">
-        Back to home
-      </Link>
-    </section>
+    <div className="counter-page">
+      <section className="counter-card">
+        <span className="eyebrow">Delivered · Slot 03 · /projects</span>
+        <h1>Projects Ledger</h1>
+        <p>
+          All active parcels and builds live here. Try visiting any unknown
+          sub-path such as <code>/projects/missing-item</code> to send a dead
+          letter back to the sorting counter.
+        </p>
+        <p className="handwritten-note">
+          Filed neatly into Slot 03 — Projects.
+        </p>
+        <ul className="link-list">
+          <li>
+            <Link href="/" className="button-link">
+              Back to Front Counter
+            </Link>
+          </li>
+          <li>
+            <Link href="/contact" className="button-link">
+              Contact Desk
+            </Link>
+          </li>
+        </ul>
+      </section>
+    </div>
   );
 }
