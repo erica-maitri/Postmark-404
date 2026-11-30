@@ -69,3 +69,45 @@ To verify that the rendered 404 HTML displays the requested path:
 ```bash
 curl -s http://localhost:3000/deep/nested/missing-route | grep "/deep/nested/missing-route"
 ```
+
+## Deploy to Vercel (Recommended) or Netlify
+
+### Vercel CLI
+
+```powershell
+npx vercel login
+npx vercel --prod
+```
+
+*(Alternatively, import `https://github.com/erica-maitri/Postmark-404` in the Vercel Dashboard for automatic deployments on every push to `main`.)*
+
+### Netlify CLI
+
+```powershell
+npx netlify-cli login
+npx netlify-cli deploy --build --prod
+```
+
+### Verify Deployed 404 Status & Assets on a Nested Missing Path
+
+Replace `$BASE` with your live deployment URL (for example `https://postmark-404.vercel.app`):
+
+```powershell
+$BASE = "https://your-deployment-url.vercel.app"
+
+# 1. Verify real 404 status (not 200 and not 30x)
+curl.exe -I "$BASE/nonexistent-route"
+curl.exe -I "$BASE/deep/nested/missing-route"
+
+# 2. Verify valid route and static asset return 200
+curl.exe -I "$BASE/"
+curl.exe -I "$BASE/stamp.svg"
+
+# 3. Verify every CSS, JS, and icon asset referenced by /deep/nested/missing-route returns 200
+$html = curl.exe -s "$BASE/deep/nested/missing-route"
+$assets = [regex]::Matches($html, '(/stamp\.svg|/_next/static/[^"''\s>\\]+)') | ForEach-Object { $_.Value } | Select-Object -Unique
+foreach ($asset in $assets) {
+  $code = curl.exe -s -o NUL -w "%{http_code}" "$BASE$asset"
+  Write-Output "$code $asset"
+}
+```
