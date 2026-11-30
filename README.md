@@ -102,5 +102,4 @@ curl -I https://404-iota-weld.vercel.app/stamp.svg
 
 ## AI disclosure
 
-<!-- Fill in your own honest disclosure before final hackathon submission. -->
-[TODO: Add your honest AI disclosure here — describe which tools were used, what they assisted with, and what you tested/verified yourself.]
+Google Antigravity (Gemini) was used for Next.js App Router scaffolding (`proxy.ts` and `app/not-found.tsx`), pure fuzzy route-matching logic and unit tests (`lib/suggestRoute.ts` and `lib/suggestRoute.test.ts`), CSS/accessibility refinements, README drafting, and generating the custom storybook scene (`public/post-office-scene.jpg` via `image-generator`). The author directed the concept and features, refined the UX and visual polish (`d370fbc`), verified behavior, and handled the Vercel deployment and final hackathon submission.
