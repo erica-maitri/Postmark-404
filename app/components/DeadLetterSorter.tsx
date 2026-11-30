@@ -13,23 +13,105 @@ interface Pigeonhole {
 }
 
 const PIGEONHOLES: Pigeonhole[] = [
-  { id: "home", boxCode: "01", label: "Home", href: "/" },
-  { id: "about", boxCode: "02", label: "About", href: "/about" },
-  { id: "projects", boxCode: "03", label: "Projects", href: "/projects" },
+  { id: "home", boxCode: "Box 01", label: "Home", href: "/" },
+  { id: "about", boxCode: "Box 02", label: "About", href: "/about" },
+  { id: "projects", boxCode: "Box 03", label: "Projects", href: "/projects" },
 ];
 
+const SORT_EMOJIS = ["✉️", "📮", "✨", "💌"];
 const SECRET_CLICKS_REQUIRED = 5;
-const NAVIGATE_DELAY_MS = 900;
+
+function getAudioContext(ref: React.MutableRefObject<AudioContext | null>) {
+  if (typeof window === "undefined") return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (ref.current && ref.current.state === "closed") {
+    ref.current = null;
+  }
+  if (!ref.current) {
+    ref.current = new AudioCtx();
+  }
+  if (ref.current.state === "suspended") {
+    void ref.current.resume().catch(() => {});
+  }
+  return ref.current;
+}
+
+function playStampSound(ctx: AudioContext | null) {
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(62, now + 0.09);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  } catch {
+    // Ignore audio errors on restricted devices
+  }
+}
+
+function playTapSound(ctx: AudioContext | null) {
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(260, now + 0.045);
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  } catch {
+    // Ignore audio errors on restricted devices
+  }
+}
+
+function playSecretChime(ctx: AudioContext | null) {
+  if (!ctx) return;
+  try {
+    const notes = [523.25, 659.25, 783.99];
+    notes.forEach((freq, idx) => {
+      const start = ctx.currentTime + idx * 0.08;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.11, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.23);
+    });
+  } catch {
+    // Ignore audio errors on restricted devices
+  }
+}
 
 interface DeadLetterSorterProps {
   serverPath: string | null;
 }
 
 /**
- * Interactive "Postmark 404 — The Pocket Post Office" sorting counter.
- * Supports dragging the cream envelope into a pigeonhole or selecting one via
- * Tab + Enter/Space, stamps with a wax seal, slides the envelope into the slot,
- * announces via aria-live, and navigates after 900ms.
+ * Interactive "Dead Letter Sorter" desk for The Pocket Post Office 404 page.
+ * Supports full keyboard operation (Tab + Enter/Space on pigeonhole buttons,
+ * plus 1/2/3 shortcuts), pointer drag-and-drop onto pigeonholes, muteable
+ * click-triggered Web Audio sounds, emoji sort animations, a 5-click postmark
+ * secret, live-region sorting announcements, and reduced-motion fallback.
  */
 export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
   const router = useRouter();
@@ -39,69 +121,86 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
   const suggestedRoute = suggestRoute(displayPath);
 
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
-  const [slideOffset, setSlideOffset] = useState<{ x: number; y: number } | null>(
-    null
-  );
   const [isDragging, setIsDragging] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [stampedTarget, setStampedTarget] = useState<Pigeonhole | null>(null);
+  const [isMuted, setIsMuted] = useState(false);
   const [postmarkClicks, setPostmarkClicks] = useState(0);
 
-  const secretUnlocked = postmarkClicks >= SECRET_CLICKS_REQUIRED;
-
   const dragOriginRef = useRef<{ x: number; y: number } | null>(null);
-  const envelopeRef = useRef<HTMLDivElement | null>(null);
   const pigeonholeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const slideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (navTimerRef.current) clearTimeout(navTimerRef.current);
-      if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
-    };
-  }, []);
+  const secretUnlocked = postmarkClicks >= SECRET_CLICKS_REQUIRED;
 
   const sortIntoPigeonhole = useCallback(
     (hole: Pigeonhole) => {
       if (stampedTarget) return;
-
-      const prefersReducedMotion =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
       setIsDragging(false);
       setHoveredId(null);
       setDragOffset({ x: 0, y: 0 });
       setStampedTarget(hole);
 
-      if (!prefersReducedMotion) {
-        const envelopeEl = envelopeRef.current;
-        const targetEl = pigeonholeRefs.current[hole.id];
-        if (envelopeEl && targetEl) {
-          const envRect = envelopeEl.getBoundingClientRect();
-          const boxRect = targetEl.getBoundingClientRect();
-          const dx =
-            boxRect.left +
-            boxRect.width / 2 -
-            (envRect.left + envRect.width / 2);
-          const dy =
-            boxRect.top +
-            boxRect.height / 2 -
-            (envRect.top + envRect.height / 2);
-
-          slideTimerRef.current = setTimeout(() => {
-            setSlideOffset({ x: dx, y: dy });
-          }, 260);
-        }
+      if (!isMuted) {
+        playStampSound(getAudioContext(audioCtxRef));
       }
 
-      navTimerRef.current = setTimeout(() => {
-        router.push(hole.href);
-      }, NAVIGATE_DELAY_MS);
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      navTimerRef.current = setTimeout(
+        () => {
+          router.push(hole.href);
+        },
+        prefersReducedMotion ? 250 : 750
+      );
     },
-    [router, stampedTarget]
+    [isMuted, router, stampedTarget]
   );
+
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current) {
+        clearTimeout(navTimerRef.current);
+      }
+      const ctx = audioCtxRef.current;
+      audioCtxRef.current = null;
+      if (ctx && ctx.state !== "closed") {
+        void ctx.close().catch(() => {});
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    function handleKeyShortcut(event: KeyboardEvent) {
+      if (
+        stampedTarget ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      ) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      ) {
+        return;
+      }
+      const index = Number(event.key) - 1;
+      if (index >= 0 && index < PIGEONHOLES.length) {
+        sortIntoPigeonhole(PIGEONHOLES[index]);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyShortcut);
+    return () => window.removeEventListener("keydown", handleKeyShortcut);
+  }, [sortIntoPigeonhole, stampedTarget]);
 
   function findHitPigeonhole(clientX: number, clientY: number): Pigeonhole | null {
     for (const hole of PIGEONHOLES) {
@@ -164,21 +263,31 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
   }
 
   function handlePostmarkClick() {
-    if (secretUnlocked) return;
-    setPostmarkClicks((count) => count + 1);
+    setPostmarkClicks((prev) => {
+      const nextClicks = prev + 1;
+      if (!isMuted) {
+        const ctx = getAudioContext(audioCtxRef);
+        if (nextClicks === SECRET_CLICKS_REQUIRED) {
+          playSecretChime(ctx);
+        } else {
+          playTapSound(ctx);
+        }
+      }
+      return nextClicks;
+    });
   }
 
-  const envelopeStyle = isDragging
-    ? {
-        transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(1deg) scale(1.02)`,
-        animation: "none",
-      }
-    : slideOffset
-      ? {
-          transform: `translate3d(${slideOffset.x}px, ${slideOffset.y}px, 0) scale(0.32)`,
-          opacity: 0,
-        }
-      : undefined;
+  function handleToggleMute() {
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    if (!nextMuted) {
+      playTapSound(getAudioContext(audioCtxRef));
+    }
+  }
+
+  const letterTransform = isDragging
+    ? `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(1deg) scale(1.02)`
+    : undefined;
 
   return (
     <section
@@ -187,48 +296,35 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
     >
       <header className="office-header">
         <div>
-          <span className="office-kicker">
-            Postmark 404 · The Pocket Post Office
-          </span>
+          <span className="office-kicker">Dead Letter Office · Sorting Desk</span>
           <h1 id="pocket-post-office-heading" className="office-title">
-            Return to sender: this address doesn&apos;t exist.
+            The Pocket Post Office
           </h1>
           <p className="office-subtitle">
-            This page may have moved, been misaddressed, or never existed in our
-            ledger.
+            Clerk on duty: a misdirected parcel just landed on the counter. Drag
+            it into a pigeonhole—or press Tab + Enter/Space—to stamp and route
+            it.
           </p>
         </div>
 
-        {/* Decorative element #1: handwritten sticky note */}
-        <aside className="sticky-note" aria-label="Clerk's note">
-          <span className="sticky-note-pin" aria-hidden="true" />
-          <p className="sticky-note-text">
-            {suggestedRoute ? (
-              <>
-                Did you mean{" "}
-                <Link href={suggestedRoute} className="sticky-note-link">
-                  {suggestedRoute}
-                </Link>
-                ?
-              </>
-            ) : (
-              "Couldn't read the handwriting. Try a pigeonhole below."
-            )}
-          </p>
-        </aside>
+        <div className="scalloped-stamp" aria-label="HTTP 404 Dead Letter">
+          <div className="scalloped-stamp-inner">
+            <span className="scalloped-stamp-code">404</span>
+            <span className="scalloped-stamp-label">Dead Letter</span>
+          </div>
+        </div>
       </header>
 
-      <div className="home-cta-row">
-        <Link href="/" className="take-me-home-btn">
-          Take me home
-        </Link>
-      </div>
+      <div className="pigeonhole-rack" aria-label="Sorting pigeonholes">
+        <div className="rack-header">
+          <p className="rack-label" id="pigeonhole-rack-label">
+            Dead Letter Sorting Rack
+          </p>
+          <p className="rack-shortcut-hint">
+            Click, drag letter, or Tab + Enter
+          </p>
+        </div>
 
-      {/* Behind the counter: 3 labelled pigeonholes in a row */}
-      <div className="pigeonhole-rack" aria-label="Pigeonhole sorting slots">
-        <p className="rack-label" id="pigeonhole-rack-label">
-          Behind the counter · Drag envelope or press Tab + Enter/Space
-        </p>
         <div
           className="pigeonholes-grid"
           role="group"
@@ -255,7 +351,7 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
                   .filter(Boolean)
                   .join(" ")}
               >
-                <span className="pigeonhole-box-id">Slot {hole.boxCode}</span>
+                <span className="pigeonhole-box-id">{hole.boxCode}</span>
                 <span className="pigeonhole-name">{hole.label}</span>
                 <span className="pigeonhole-route">{hole.href}</span>
               </button>
@@ -264,100 +360,136 @@ export function DeadLetterSorter({ serverPath }: DeadLetterSorterProps) {
         </div>
       </div>
 
-      {/* Apricot counter across the bottom with centered cream envelope */}
       <div className="apricot-counter">
-        {secretUnlocked && (
-          <div className="stamp-confetti" aria-hidden="true">
-            <span className="confetti-stamp c1">404</span>
-            <span className="confetti-stamp c2">1ST</span>
-            <span className="confetti-stamp c3">POST</span>
-            <span className="confetti-stamp c4">404</span>
-            <span className="confetti-stamp c5">AIR</span>
-            <span className="confetti-stamp c6">VIP</span>
-          </div>
-        )}
+        <div className="counter-status-bar">
+          <p
+            className="counter-hint"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {stampedTarget
+              ? `Letter sorted into ${stampedTarget.label}`
+              : "Drag the letter into a pigeonhole or select a box with Tab + Enter."}
+          </p>
 
-        <p
-          className="counter-status"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {stampedTarget
-            ? `Letter sorted into ${stampedTarget.label}. Delivering you now.`
-            : "Apricot counter · Drag the envelope into a pigeonhole above, or select a slot with Tab + Enter."}
-        </p>
+          <div className="counter-controls">
+            <button
+              type="button"
+              className="mute-toggle-btn"
+              aria-pressed={isMuted}
+              onClick={handleToggleMute}
+            >
+              {isMuted ? "🔇 Muted" : "🔊 Sound"}
+            </button>
+            <span className="counter-badge">HTTP 404</span>
+          </div>
+        </div>
 
         <div
-          ref={envelopeRef}
           className={[
-            "cream-envelope",
+            "dead-letter",
             isDragging ? "is-dragging" : "",
             stampedTarget ? "is-stamped" : "",
-            slideOffset ? "is-sliding" : "",
           ]
             .filter(Boolean)
             .join(" ")}
-          style={envelopeStyle}
+          style={
+            letterTransform
+              ? { transform: letterTransform, animation: "none" }
+              : undefined
+          }
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerCancel}
         >
-          {/* Decorative element #2: scalloped stamp edge badge */}
-          <div className="envelope-top-row">
-            {/* Decorative element #3: dotted-border postmark circle reading "404" (click 5x secret) */}
-            <button
-              type="button"
-              className={[
-                "postmark-circle",
-                secretUnlocked ? "is-upgraded" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              onClick={handlePostmarkClick}
-              aria-label={
-                secretUnlocked
-                  ? "Postmark 404 — First class secret unlocked"
-                  : `Postmark 404 (${postmarkClicks} of ${SECRET_CLICKS_REQUIRED})`
-              }
-            >
-              <span className="postmark-code">404</span>
-              <span className="postmark-sub">POST</span>
-            </button>
+          <div className="letter-ledger-strip">
+            <span>Parcel Post · Return to Sender</span>
+            <span>Clerk Desk 01</span>
+          </div>
 
-            <div className="scalloped-stamp" aria-hidden="true">
-              <div className="scalloped-stamp-inner">
-                <span>{secretUnlocked ? "1ST" : "404"}</span>
-                <span>{secretUnlocked ? "CLASS" : "MAIL"}</span>
+          <div className="letter-top-row">
+            <div className="postmark-group">
+              <button
+                type="button"
+                className="postmark-ring postmark-button"
+                aria-label="Pocket Post 404 postmark"
+                onClick={handlePostmarkClick}
+              >
+                <span>Pocket</span>
+                <span>Post</span>
+                <span>404</span>
+              </button>
+              <div className="postmark-bars" aria-hidden="true" />
+              {secretUnlocked && (
+                <span className="secret-sparkle" aria-hidden="true">
+                  ✨💌✨
+                </span>
+              )}
+            </div>
+
+            <div className="letter-stamp" aria-hidden="true">
+              <div className="letter-stamp-frame">
+                <div>404</div>
+                <div>RETURN</div>
               </div>
             </div>
           </div>
 
           <div className="address-block">
-            <p className="pencil-address">
-              <span className="pencil-prefix">To:</span>{" "}
-              <span className="pencil-path">{displayPath}</span>
+            <span className="address-label">Addressed in pencil to</span>
+            <code className="pencil-address">{displayPath}</code>
+            <p className="clerk-note">
+              {suggestedRoute ? (
+                <>
+                  Clerk&apos;s note: Did you mean{" "}
+                  <Link href={suggestedRoute} className="clerk-note-link">
+                    {suggestedRoute}
+                  </Link>
+                  ?
+                </>
+              ) : (
+                "Clerk's note: Couldn't read the handwriting — sort it into a pigeonhole above."
+              )}
             </p>
+
+            {secretUnlocked && (
+              <p className="secret-clerk-note" role="status">
+                📬 Secret clerk log: 5 postmark taps unlocked! Even lost
+                letters deserve a careful stamp.
+              </p>
+            )}
           </div>
 
-          {secretUnlocked && (
-            <p className="secret-note" role="status">
-              You found the postmaster&apos;s secret. Your letter has been
-              upgraded to first class.
-            </p>
-          )}
-
-          {/* Decorative element #4: wax-seal stamp on sort */}
           {stampedTarget && (
-            <div className="wax-seal" aria-hidden="true">
-              <div className="wax-seal-core">
-                <span className="wax-seal-title">Sorted</span>
-                <span className="wax-seal-dest">{stampedTarget.label}</span>
+            <>
+              <div className="emoji-burst" aria-hidden="true">
+                {SORT_EMOJIS.map((emoji, idx) => (
+                  <span
+                    key={emoji}
+                    className={`emoji-particle emoji-particle-${idx + 1}`}
+                  >
+                    {emoji}
+                  </span>
+                ))}
               </div>
-            </div>
+
+              <div className="wax-seal" aria-hidden="true">
+                <div className="wax-seal-core">
+                  <span className="wax-seal-title">Sorted</span>
+                  <span className="wax-seal-dest">{stampedTarget.label}</span>
+                </div>
+              </div>
+            </>
           )}
         </div>
+      </div>
+
+      <div className="home-cta-row">
+        <Link href="/" className="take-me-home-btn">
+          Take me home
+        </Link>
       </div>
     </section>
   );
